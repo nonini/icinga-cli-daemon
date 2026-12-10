@@ -1,10 +1,10 @@
 <?php
 
-namespace gipfl\IcingaCliDaemon;
+namespace nonini\IcingaCliDaemon;
 
 use Exception;
 use Evenement\EventEmitterTrait;
-use gipfl\Protocol\JsonRpc\Connection;
+use nonini\Protocol\JsonRpc\Connection;
 use React\EventLoop\LoopInterface;
 use React\Promise\Deferred;
 use React\Promise\Stream;
@@ -76,7 +76,7 @@ class IcingaCli
         $process->on('exit', function ($exitCode, $termSignal) use ($deferred) {
             $state = new FinishedProcessState($exitCode, $termSignal);
             if ($state->succeeded()) {
-                $deferred->resolve();
+                $deferred->resolve(null);
             } else {
                 $deferred->reject(new Exception($state->getReason()));
             }

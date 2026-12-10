@@ -1,9 +1,9 @@
 <?php
 
-namespace gipfl\IcingaCliDaemon;
+namespace nonini\IcingaCliDaemon;
 
 use React\ChildProcess\Process;
-use gipfl\Cli\Process as CliProcess;
+use nonini\Cli\Process as CliProcess;
 
 class IcingaCliRunner
 {

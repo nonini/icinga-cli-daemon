@@ -1,10 +1,10 @@
 <?php
 
-namespace gipfl\IcingaCliDaemon;
+namespace nonini\IcingaCliDaemon;
 
 use Exception;
-use gipfl\Protocol\JsonRpc\Connection;
-use gipfl\Protocol\NetString\StreamWrapper;
+use nonini\Protocol\JsonRpc\Connection;
+use nonini\Protocol\NetString\StreamWrapper;
 use React\ChildProcess\Process;
 
 class IcingaCliRpc extends IcingaCli

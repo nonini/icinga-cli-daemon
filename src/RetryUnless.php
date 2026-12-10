@@ -1,6 +1,6 @@
 <?php
 
-namespace gipfl\IcingaCliDaemon;
+namespace nonini\IcingaCliDaemon;
 
 use Exception;
 use Icinga\Application\Logger;
@@ -230,7 +230,7 @@ class RetryUnless
         if ($this->deferred !== null) {
             $deferred = $this->deferred;
             $this->deferred = null;
-            $deferred->reject($reason);
+            $deferred->reject(new RuntimeException($reason));
         }
     }
 

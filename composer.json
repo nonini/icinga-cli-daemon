@@ -1,24 +1,27 @@
 {
-  "name": "gipfl/icinga-cli-daemon",
-  "type": "library",
-  "description": "Helpers for Icinga CLI Daemons",
-  "homepage": "https://github.com/gipfl/icinga-cli-daemon",
-  "config": {
-    "sort-packages": true,
-    "platform": {
-      "php": "5.6.3"
+    "name": "nonini/icinga-cli-daemon",
+    "type": "library",
+    "description": "Helpers for Icinga CLI Daemons",
+    "homepage": "https://github.com/nonini/icinga-cli-daemon",
+    "config": {
+        "sort-packages": true
+    },
+    "autoload": {
+        "psr-4": {
+            "nonini\\IcingaCliDaemon\\": "src/"
+        }
+    },
+    "require": {
+        "php": ">=7.4",
+        "ext-posix": "*",
+        "nonini/cli": ">=0.5.0",
+        "react/event-loop": ">=1.1",
+        "react/promise": ">=2.7"
+    },
+    "require-dev": {
+        "phpstan/phpstan": "^1.10",
+        "phpunit/phpunit": "^10.3",
+        "squizlabs/php_codesniffer": "^3.7",
+        "symplify/easy-coding-standard": "^12.0.8"
     }
-  },
-  "autoload": {
-    "psr-4": {
-      "gipfl\\IcingaCliDaemon\\": "src/"
-    }
-  },
-  "require": {
-    "php": ">=5.6.3",
-    "ext-posix": "*",
-    "gipfl/cli": ">=0.5.0",
-    "react/event-loop": ">=1.1",
-    "react/promise": ">=2.7"
-  }
 }

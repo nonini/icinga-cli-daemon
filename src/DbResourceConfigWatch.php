@@ -1,6 +1,6 @@
 <?php
 
-namespace gipfl\IcingaCliDaemon;
+namespace nonini\IcingaCliDaemon;
 
 use Icinga\Application\Config;
 use InvalidArgumentException;
