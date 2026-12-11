@@ -4,70 +4,59 @@ namespace nonini\IcingaCliDaemon;
 
 use Exception;
 use Icinga\Application\Logger;
-use React\EventLoop\LoopInterface;
+use React\EventLoop\Loop;
 use React\EventLoop\TimerInterface;
 use React\Promise\Deferred;
 use React\Promise\PromiseInterface;
 use RuntimeException;
 
-class RetryUnless
+final class RetryUnless
 {
-    /** @var LoopInterface */
-    protected $loop;
-
-    /** @var Deferred */
-    protected $deferred;
-
-    /** @var TimerInterface */
-    protected $timer;
-
     /** @var callable */
     protected $callback;
+    protected bool $expectsSuccess;
 
-    /** @var bool */
-    protected $expectsSuccess;
+    protected ?Deferred $deferred = null;
+    protected ?TimerInterface $timer = null;
 
     /** @var int Regular interval */
-    protected $interval = 1;
+    protected int $interval = 1;
 
     /** @var int|null Optional, interval will be changed after $burst attempts */
-    protected $burst = null;
+    protected ?int $burst = null;
 
     /** @var int|null Interval after $burst attempts */
-    protected $finalInterval = null;
+    protected ?int $finalInterval = null;
 
     /** @var int Current attempt count */
-    protected $attempts = 0;
+    protected int $attempts = 0;
 
     /** @var bool No attempts will be made while paused */
-    protected $paused = false;
+    protected bool $paused = false;
 
-    protected $lastError;
+    protected ?string $lastError = null;
 
-    protected function __construct($callback, $expectsSuccess = true)
+    protected function __construct(callable $callback, bool $expectsSuccess = true)
     {
         $this->callback = $callback;
         $this->expectsSuccess = $expectsSuccess;
     }
 
-    public static function succeeding($callback)
+    public static function succeeding($callback): RetryUnless
     {
-        return new static($callback);
+        return new RetryUnless($callback);
     }
 
-    public static function failing($callback)
+    public static function failing($callback): RetryUnless
     {
-        return new static($callback, false);
+        return new RetryUnless($callback, false);
     }
 
-    public function run(LoopInterface $loop)
+    public function run(): PromiseInterface
     {
         $this->assertNotRunning();
         $this->deferred = $deferred = new Deferred();
-        $this->loop = $loop;
-        $loop->futureTick(function () {
-            $this->nextAttempt();
-        });
+        Loop::futureTick(fn () => $this->nextAttempt());
 
         return $deferred->promise();
     }
@@ -84,7 +73,7 @@ class RetryUnless
         return $this;
     }
 
-    public function slowDownAfter($burst, $interval)
+    public function slowDownAfter($burst, $interval): self
     {
         $this->burst = $burst;
         $this->finalInterval = $interval;
@@ -92,7 +81,7 @@ class RetryUnless
         return $this;
     }
 
-    public function pause()
+    public function pause(): self
     {
         $this->removeEventualTimer();
         $this->paused = true;
@@ -100,7 +89,7 @@ class RetryUnless
         return $this;
     }
 
-    public function resume()
+    public function resume(): void
     {
         if ($this->paused) {
             $this->paused = false;
@@ -110,7 +99,7 @@ class RetryUnless
         }
     }
 
-    public function reset()
+    public function reset(): self
     {
         $this->attempts = 0;
         $this->paused = false;
@@ -120,12 +109,12 @@ class RetryUnless
         return $this;
     }
 
-    public function getAttempts()
+    public function getAttempts(): int
     {
         return $this->attempts;
     }
 
-    protected function nextAttempt()
+    protected function nextAttempt(): void
     {
         if ($this->paused) {
             return;
@@ -141,7 +130,7 @@ class RetryUnless
         }
     }
 
-    protected function logError(Exception $e)
+    protected function logError(Exception $e): void
     {
         if ($this->lastError !== $e->getMessage()) {
             $this->lastError = $e->getMessage();
@@ -149,7 +138,7 @@ class RetryUnless
         }
     }
 
-    protected function handleResult($result)
+    protected function handleResult($result): void
     {
         if ($this->expectsSuccess) {
             if ($result instanceof Exception) {
@@ -172,14 +161,14 @@ class RetryUnless
         }
     }
 
-    protected function scheduleNextAttempt()
+    protected function scheduleNextAttempt(): void
     {
         if ($this->timer !== null) {
             throw new RuntimeException(
                 'RetryUnless schedules next attempt while already scheduled'
             );
         }
-        $this->timer = $this->loop->addTimer($this->getNextInterval(), function () {
+        $this->timer = Loop::addTimer($this->getNextInterval(), function () {
             $this->nextAttempt();
         });
     }
@@ -208,7 +197,7 @@ class RetryUnless
             : $this->interval;
     }
 
-    protected function assertNotRunning()
+    protected function assertNotRunning(): void
     {
         if ($this->deferred) {
             throw new RuntimeException(
@@ -217,15 +206,15 @@ class RetryUnless
         }
     }
 
-    protected function removeEventualTimer()
+    protected function removeEventualTimer(): void
     {
         if ($this->timer) {
-            $this->loop->cancelTimer($this->timer);
+            Loop::cancelTimer($this->timer);
             $this->timer = null;
         }
     }
 
-    protected function rejectEventualDeferred($reason)
+    protected function rejectEventualDeferred(string $reason): void
     {
         if ($this->deferred !== null) {
             $deferred = $this->deferred;
@@ -238,7 +227,5 @@ class RetryUnless
     {
         $this->removeEventualTimer();
         $this->rejectEventualDeferred('RetryUnless has been destructed');
-
-        $this->loop = null;
     }
 }

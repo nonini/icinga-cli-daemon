@@ -5,32 +5,27 @@ namespace nonini\IcingaCliDaemon;
 use React\ChildProcess\Process;
 use nonini\Cli\Process as CliProcess;
 
+use function ctype_alnum;
+use function escapeshellarg;
+use function escapeshellcmd;
+use function implode;
+
 class IcingaCliRunner
 {
-    /** @var string */
-    protected $binary;
+    protected string $binary;
+    protected ?string $cwd;
+    protected ?array $env = null;
 
-    /** @var string|null */
-    protected $cwd;
-
-    /** @var array|null */
-    protected $env;
-
-    public function __construct($binary = null)
+    public function __construct(?string $binary = null)
     {
-        if ($binary === null) {
-            $this->binary = CliProcess::getBinaryPath();
-            $this->cwd = CliProcess::getInitialCwd();
-        } else {
-            $this->binary = $binary;
-        }
+        $this->binary = $binary ?? CliProcess::getBinaryPath();
+        $this->cwd = CliProcess::getInitialCwd();
     }
 
     /**
      * @param mixed array|...$arguments
-     * @return Process
      */
-    public function command($arguments = null)
+    public function command($arguments = null): Process
     {
         if (! \is_array($arguments)) {
             $arguments = \func_get_args();
@@ -43,46 +38,28 @@ class IcingaCliRunner
         );
     }
 
-    /**
-     * @param string|null $cwd
-     */
-    public function setCwd($cwd)
+    public function setCwd(?string $cwd): void
     {
-        if ($cwd === null) {
-            $this->cwd = $cwd;
-        } else {
-            $this->cwd = (string) $cwd;
-        }
+        $this->cwd = $cwd;
     }
 
-    /**
-     * @param array|null $env
-     */
-    public function setEnv($env)
+    public function setEnv(?array $env): void
     {
-        if ($env === null) {
-            $this->env = $env;
-        } else {
-            $this->env = (array) $env;
-        }
+        $this->env = $env;
     }
 
-    /**
-     * @param $arguments
-     * @return string
-     */
-    protected function escapedCommand($arguments)
+    protected function escapedCommand(array $arguments): string
     {
-        $command = ['exec', \escapeshellcmd($this->binary)];
+        $command = ['exec', escapeshellcmd($this->binary)];
 
         foreach ($arguments as $argument) {
-            if (\ctype_alnum(preg_replace('/^-{1,2}/', '', $argument))) {
+            if (ctype_alnum(preg_replace('/^-{1,2}/', '', $argument))) {
                 $command[] = $argument;
             } else {
-                $command[] = \escapeshellarg($argument);
+                $command[] = escapeshellarg($argument);
             }
         }
 
-        return \implode(' ', $command);
+        return implode(' ', $command);
     }
 }

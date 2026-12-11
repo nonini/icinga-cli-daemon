@@ -3,19 +3,13 @@
 namespace nonini\IcingaCliDaemon;
 
 use Exception;
-use nonini\Protocol\JsonRpc\Connection;
+use nonini\Protocol\JsonRpc\JsonRpcConnection;
 use nonini\Protocol\NetString\StreamWrapper;
 use React\ChildProcess\Process;
 
 class IcingaCliRpc extends IcingaCli
 {
-    /** @var IcingaCliRunner */
-    protected $runner;
-
-    /** @var Connection|null */
-    protected $rpc;
-
-    protected $arguments = [];
+    protected ?JsonRpcConnection $rpc;
 
     protected function init()
     {
@@ -27,19 +21,12 @@ class IcingaCliRpc extends IcingaCli
             $netString->on('error', function (Exception $e) {
                 $this->emit('error', [$e]);
             });
-            $this->rpc()->handle($netString);
+            $this->rpc = new JsonRpcConnection($netString);
         });
     }
 
-    /**
-     * @return Connection
-     */
-    public function rpc()
+    public function rpc(): JsonRpcConnection
     {
-        if ($this->rpc === null) {
-            $this->rpc = new Connection();
-        }
-
         return $this->rpc;
     }
 }

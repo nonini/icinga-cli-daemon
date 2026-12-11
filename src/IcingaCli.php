@@ -4,47 +4,29 @@ namespace nonini\IcingaCliDaemon;
 
 use Exception;
 use Evenement\EventEmitterTrait;
-use nonini\Protocol\JsonRpc\Connection;
-use React\EventLoop\LoopInterface;
+use nonini\Process\FinishedProcessState;
 use React\Promise\Deferred;
+use React\Promise\PromiseInterface;
 use React\Promise\Stream;
+use React\Stream\ReadableStreamInterface;
+use React\Stream\WritableStreamInterface;
 
 class IcingaCli
 {
     use EventEmitterTrait;
 
-    /** @var IcingaCliRunner */
-    protected $runner;
-
-    /** @var Connection|null */
-    protected $rpc;
-
-    protected $arguments = [];
-
-    /** @var  \React\Stream\WritableStreamInterface|null */
-    protected $stdin;
-
-    /** @var Deferred|null */
-    protected $deferredStdin;
-
-    /** @var \React\Stream\ReadableStreamInterface|null */
-    protected $stdout;
-
-    /** @var Deferred|null */
-    protected $deferredStdout;
-
-    /** @var \React\Stream\ReadableStreamInterface|null */
-    protected $stderr;
-
-    /** @var Deferred|null */
-    protected $deferredStderr;
+    protected IcingaCliRunner $runner;
+    protected array $arguments = [];
+    protected ?WritableStreamInterface $stdin = null;
+    protected ?Deferred $deferredStdin = null;
+    protected ?ReadableStreamInterface $stdout = null;
+    protected ?Deferred $deferredStdout = null;
+    protected ?ReadableStreamInterface $stderr = null;
+    protected ?Deferred $deferredStderr = null;
 
     public function __construct(?IcingaCliRunner $runner = null)
     {
-        if ($runner === null) {
-            $runner = new IcingaCliRunner();
-        }
-        $this->runner = $runner;
+        $this->runner = $runner ?? new IcingaCliRunner();
         $this->init();
     }
 
@@ -53,19 +35,19 @@ class IcingaCli
         // Override this if you want.
     }
 
-    public function setArguments($arguments)
+    public function setArguments(array $arguments): self
     {
         $this->arguments = $arguments;
 
         return $this;
     }
 
-    public function getArguments()
+    public function getArguments(): array
     {
         return $this->arguments;
     }
 
-    public function run(LoopInterface $loop)
+    public function run(): PromiseInterface
     {
         $process = $this->runner->command($this->getArguments());
         $canceller = function () use ($process) {
@@ -82,7 +64,7 @@ class IcingaCli
             }
         });
 
-        $process->start($loop);
+        $process->start();
         if ($this->deferredStdin instanceof Deferred) {
             $this->deferredStdin->resolve($process->stdin);
         } else {
@@ -103,10 +85,7 @@ class IcingaCli
         return $deferred->promise();
     }
 
-    /**
-     * @return \React\Stream\WritableStreamInterface
-     */
-    public function stdin()
+    public function stdin(): WritableStreamInterface
     {
         if ($this->stdin === null) {
             $this->deferredStdin = new Deferred();
@@ -116,10 +95,7 @@ class IcingaCli
         return $this->stdin;
     }
 
-    /**
-     * @return \React\Stream\ReadableStreamInterface
-     */
-    public function stdout()
+    public function stdout(): ReadableStreamInterface
     {
         if ($this->stdout === null) {
             $this->deferredStdout = new Deferred();
@@ -129,10 +105,7 @@ class IcingaCli
         return $this->stdout;
     }
 
-    /**
-     * @return \React\Stream\ReadableStreamInterface
-     */
-    public function stderr()
+    public function stderr(): ReadableStreamInterface
     {
         if ($this->stderr === null) {
             $this->deferredStderr = new Deferred();

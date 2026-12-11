@@ -15,8 +15,12 @@
         "php": ">=7.4",
         "ext-posix": "*",
         "nonini/cli": ">=0.5.0",
+        "nonini/process": ">=0.6.0",
+        "nonini/protocol-jsonrpc": ">=0.13.0",
+        "nonini/protocol-netstring": ">=0.4.0",
         "react/event-loop": ">=1.1",
-        "react/promise": ">=2.7"
+        "react/promise": ">=2.7",
+        "react/promise-stream": ">=1.7"
     },
     "require-dev": {
         "phpstan/phpstan": "^1.10",

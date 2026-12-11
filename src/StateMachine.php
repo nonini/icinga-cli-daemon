@@ -6,16 +6,15 @@ use RuntimeException;
 
 trait StateMachine
 {
-    /** @var string */
-    private $currentState;
+    private ?string $currentState = null;
 
     /** @var array [fromState][toState] = [callback, ...] */
-    private $allowedTransitions = [];
+    private array $allowedTransitions = [];
 
     /** @var array [state] = [callback, ...] */
-    private $onState = [];
+    private array $onState = [];
 
-    public function initializeStateMachine($initialState)
+    public function initializeStateMachine(string $initialState)
     {
         if ($this->currentState !== null) {
             throw new RuntimeException('StateMachine has already been initialized');
@@ -24,12 +23,9 @@ trait StateMachine
     }
 
     /**
-     * @param string|array $fromState
-     * @param string $toState
-     * @param callable $callback
-     * @return $this
+     * @param array|string $fromState
      */
-    public function onTransition($fromState, $toState, $callback)
+    public function onTransition($fromState, string $toState, callable $callback): self
     {
         if (is_array($fromState)) {
             foreach ($fromState as $state) {
@@ -43,7 +39,7 @@ trait StateMachine
         return $this;
     }
 
-    public function allowTransition($fromState, $toState)
+    public function allowTransition(string $fromState, string $toState): self
     {
         if (! isset($this->allowedTransitions[$fromState][$toState])) {
             $this->allowedTransitions[$fromState][$toState] = [];
@@ -52,12 +48,7 @@ trait StateMachine
         return $this;
     }
 
-    /**
-     * @param $state
-     * @param $callback
-     * @return $this
-     */
-    public function onState($state, $callback)
+    public function onState(string $state, callable $callback): self
     {
         if (! isset($this->onState[$state])) {
             $this->onState[$state] = [];
@@ -68,7 +59,7 @@ trait StateMachine
         return $this;
     }
 
-    public function getState()
+    public function getState(): string
     {
         if ($this->currentState === null) {
             throw new RuntimeException('StateMachine has not been initialized');
@@ -77,7 +68,7 @@ trait StateMachine
         return $this->currentState;
     }
 
-    public function setState($state)
+    public function setState(string $state): void
     {
         $fromState = $this->getState();
         if ($this->canTransit($fromState, $state)) {
@@ -92,7 +83,7 @@ trait StateMachine
         }
     }
 
-    private function runStateTransition($fromState, $toState)
+    private function runStateTransition(string $fromState, string $toState): void
     {
         if (isset($this->allowedTransitions[$fromState][$toState])) {
             foreach ($this->allowedTransitions[$fromState][$toState] as $callback) {
@@ -106,7 +97,7 @@ trait StateMachine
         }
     }
 
-    public function canTransit($fromState, $toState)
+    public function canTransit(string $fromState, string $toState): bool
     {
         return isset($this->allowedTransitions[$fromState][$toState]);
     }

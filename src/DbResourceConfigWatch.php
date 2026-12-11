@@ -4,24 +4,20 @@ namespace nonini\IcingaCliDaemon;
 
 use Icinga\Application\Config;
 use InvalidArgumentException;
+use React\EventLoop\Loop;
 use React\EventLoop\LoopInterface;
 
 /**
  * DbResourceConfigWatch
  *
  * Checks every $interval = 3 seconds for changed DB resource configuration.
- * Notifies registered callbacksin case this happens.
+ * Notifies registered callbacks in case this happens.
  */
-class DbResourceConfigWatch
+final class DbResourceConfigWatch
 {
-    /** @var string */
-    protected $configFile;
-
-    /** @var string */
-    protected $resourceConfigFile;
-
-    /** @var string|null */
-    protected $dbResourceName;
+    protected ?string $configFile = null;
+    protected ?string $resourceConfigFile = null;
+    protected ?string $dbResourceName = null;
 
     /** @var array|null|false It's false on initialization to trigger  */
     protected $resourceConfig = false;
@@ -30,15 +26,11 @@ class DbResourceConfigWatch
     protected $interval = 3;
 
     /** @var callable[] */
-    protected $callbacks = [];
+    protected array $callbacks = [];
 
-    /**
-     * @param string $dbResourceName
-     * @return DbResourceConfigWatch
-     */
-    public static function name($dbResourceName)
+    public static function name(string $dbResourceName): DbResourceConfigWatch
     {
-        $self = new static();
+        $self = new DbResourceConfigWatch();
         $self->dbResourceName = $dbResourceName;
 
         return $self;
@@ -48,9 +40,9 @@ class DbResourceConfigWatch
      * @param string $moduleName
      * @return DbResourceConfigWatch
      */
-    public static function module($moduleName)
+    public static function module($moduleName): DbResourceConfigWatch
     {
-        $self = new static();
+        $self = new DbResourceConfigWatch();
         $self->configFile = Config::module($moduleName)->getConfigFile();
         $self->resourceConfigFile = Config::app('resources')->getConfigFile();
 
@@ -59,9 +51,8 @@ class DbResourceConfigWatch
 
     /**
      * @param int|float $interval
-     * @return $this
      */
-    public function setInterval($interval)
+    public function setInterval($interval): self
     {
         if (! \is_int($interval) && ! \is_float($interval)) {
             throw new InvalidArgumentException(
@@ -73,47 +64,37 @@ class DbResourceConfigWatch
         return $this;
     }
 
-    /**
-     * @param callable $callable
-     * @return $this
-     */
-    public function notify($callable)
+    public function notify(callable $callable): self
     {
-        if (! \is_callable($callable)) {
-            throw new InvalidArgumentException('$callable needs to be callable');
-        }
         $this->callbacks[] = $callable;
 
         return $this;
     }
 
-    /**
-     * @param LoopInterface $loop
-     */
-    public function run(LoopInterface $loop)
+    public function run()
     {
         $check = function () {
             $this->checkForFreshConfig();
         };
-        $loop->addPeriodicTimer($this->interval, $check);
-        $loop->futureTick($check);
+        Loop::addPeriodicTimer($this->interval, $check);
+        Loop::futureTick($check);
     }
 
-    protected function checkForFreshConfig()
+    protected function checkForFreshConfig(): void
     {
         if ($this->configHasBeenChanged()) {
             $this->emitNewConfig($this->resourceConfig);
         }
     }
 
-    protected function emitNewConfig($config)
+    protected function emitNewConfig(?array $config): void
     {
         foreach ($this->callbacks as $callback) {
             $callback($config);
         }
     }
 
-    protected function getResourceName()
+    protected function getResourceName(): ?string
     {
         if ($this->dbResourceName) {
             return $this->dbResourceName;
@@ -122,7 +103,7 @@ class DbResourceConfigWatch
         }
     }
 
-    protected function loadDbResourceName()
+    protected function loadDbResourceName(): ?string
     {
         $parsed = @\parse_ini_file($this->configFile, true);
         if (isset($parsed['db']['resource'])) {
@@ -132,7 +113,7 @@ class DbResourceConfigWatch
         }
     }
 
-    protected function loadDbConfigFromDisk($name)
+    protected function loadDbConfigFromDisk(?string $name): ?array
     {
         if ($name === null) {
             return null;
@@ -149,7 +130,7 @@ class DbResourceConfigWatch
         }
     }
 
-    protected function configHasBeenChanged()
+    protected function configHasBeenChanged(): bool
     {
         $resource = $this->loadDbConfigFromDisk($this->loadDbResourceName());
         if ($resource !== $this->resourceConfig) {
