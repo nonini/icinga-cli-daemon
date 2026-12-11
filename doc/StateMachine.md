@@ -12,7 +12,7 @@ First of all, `use` the `StateMachine` in your class:
 ```php
 <?php
 
-use gipfl\IcingaCliDaemon\StateMachine;
+use nonini\IcingaCliDaemon\StateMachine;
 
 class MyDaemon
 {
